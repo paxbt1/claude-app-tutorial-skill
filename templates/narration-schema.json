@@ -1,0 +1,31 @@
+{
+  "slug": "example-app",
+  "app_url": "https://app.example.com",
+  "fps": 30,
+  "width": 1920,
+  "height": 1080,
+  "segments": [
+    {
+      "id": "01",
+      "title": "ورود به داشبورد",
+      "video_start_ms": 0,
+      "video_end_ms": 7000,
+      "recommended_max_sec": 7,
+      "callout_text": "داشبورد اصلی",
+      "focus": { "x": 960, "y": 540, "zoom": 1 },
+      "narration_text": "سلام! در این ویدیو با هم یاد می‌گیریم چطور یک پروژهٔ تازه بسازیم. اول وارد داشبورد می‌شویم.",
+      "audio_file": "01.wav"
+    },
+    {
+      "id": "02",
+      "title": "ساخت پروژهٔ جدید",
+      "video_start_ms": 7000,
+      "video_end_ms": 15000,
+      "recommended_max_sec": 8,
+      "callout_text": "روی «پروژهٔ جدید» کلیک کنید",
+      "focus": { "x": 1620, "y": 180, "zoom": 1.5 },
+      "narration_text": "حالا بالای صفحه، روی دکمهٔ پروژهٔ جدید کلیک می‌کنیم تا فرم ساخت پروژه باز شود.",
+      "audio_file": "02.wav"
+    }
+  ]
+}

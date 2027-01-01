@@ -1,0 +1,7 @@
+# Yekan Bakh is proprietary (fontiran.com): licensed users add their own copy.
+assets/fonts/YekanBakh*
+# Paths and facts about one machine.
+LOCAL.md
+# Saved browser logins must never be published.
+*storage-state*.json
+auth/
