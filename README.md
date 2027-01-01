@@ -6,7 +6,7 @@ A Claude Code skill that records web app walkthroughs with Playwright and turns 
 
 ## این مهارت چه می‌کند؟
 
-به Claude Code می‌گویید کدام برنامه و کدام مراحل را آموزش دهد. مهارت مراحل را در مرورگر ضبط می‌کند، متن گویندگی فارسی می‌نویسد و بعد از اینکه صدای خودتان را اضافه کردید، ویدیوی نهایی را می‌سازد:
+در پوشهٔ برنامهٔ خودتان فقط <span dir="ltr">`/app-tutorial`</span> را می‌زنید. مهارت کد برنامه را می‌خواند، ابزارهای لازم را نصب می‌کند، موضوع آموزش پیشنهاد می‌دهد، مراحل را در مرورگر ضبط می‌کند و متن گویندگی فارسی می‌نویسد. بعد از اینکه صدای خودتان را اضافه کردید، ویدیوی نهایی را می‌سازد:
 
 - ویدیوی 1080p با زوم نرم روی محل کار و حلقهٔ نمایش کلیک
 - زیرنویس و بج‌های فارسی راست‌به‌چپ، با چینش درست کلمات انگلیسی
@@ -20,6 +20,7 @@ A Claude Code skill that records web app walkthroughs with Playwright and turns 
 
 | مرحله | چه کسی | نتیجه |
 | --- | --- | --- |
+| آماده‌سازی | Claude | شناخت برنامه، نصب ابزارها و پیشنهاد موضوع |
 | فاز ۱ | Claude | ضبط صفحه و متن گویندگی |
 | ساخت صدا | شما | <span dir="ltr">`01.wav`</span>، <span dir="ltr">`02.wav`</span> و … |
 | فاز ۲ | Claude | پیش‌نمایش، سپس ویدیو و زیرنویس |
@@ -29,35 +30,11 @@ A Claude Code skill that records web app walkthroughs with Playwright and turns 
 | ابزار | توضیح |
 | --- | --- |
 | Claude Code | برای اجرای مهارت |
-| Node.js و npm | با نسخهٔ 24 تست شده |
+| Node.js و npm | نسخهٔ 20 یا بالاتر؛ با نسخهٔ 24 تست شده |
 | FFmpeg و ffprobe | باید در <span dir="ltr">`PATH`</span> باشند |
-| یک پروژهٔ Remotion | با نسخهٔ 4.0.550 تست شده؛ بستهٔ <span dir="ltr">`@remotion/media`</span> لازم است |
-| Playwright و Chromium | با نسخهٔ 1.65.2 تست شده |
 | faster-whisper | اختیاری؛ فقط برای وقتی که کل صدا در یک فایل است |
 
-اگر پروژهٔ Remotion ندارید، یکی بسازید:
-
-</div>
-
-```bash
-npx create-video@latest
-```
-
-<div dir="rtl">
-
-اگر در پروژه‌تان Playwright ندارید، داخل پوشهٔ پروژه اجرا کنید:
-
-</div>
-
-```bash
-npm install -D playwright
-```
-
-```bash
-npx playwright install chromium
-```
-
-<div dir="rtl">
+بقیه، یعنی Remotion، Playwright و Chromium، خودکار نصب می‌شوند. همه‌چیز در پوشهٔ <span dir="ltr">`~/app-tutorials`</span> قرار می‌گیرد و به کد برنامهٔ شما چیزی اضافه نمی‌شود. این پوشه حدود ۵۵۰ مگابایت جا می‌گیرد و فقط بار اول ساخته می‌شود.
 
 ## نصب مهارت
 
@@ -85,34 +62,48 @@ git -C "$HOME/.claude/skills/app-tutorial" pull --rebase --autostash
 
 ## شروع سریع
 
-ابتدا Claude Code را **داخل پوشهٔ پروژهٔ Remotion** باز کنید.
+ابتدا Claude Code را **داخل پوشهٔ کد برنامهٔ خودتان** باز کنید.
 
-### ۱. فاز ۱: ضبط و متن گویندگی
+### ۱. شروع
 
-آدرس، نام کوتاه آموزش (slug، با حروف انگلیسی) و مراحل را بنویسید:
+فقط همین را بنویسید:
 
 </div>
 
 ```text
-/app-tutorial فاز ۱ را اجرا کن
-url: https://app.example.com
-slug: my-first-tutorial
-مراحل: ورود به داشبورد، ساخت پروژهٔ جدید، ذخیره
+/app-tutorial
 ```
 
 <div dir="rtl">
 
-مهارت اول همهٔ مراحل را آزمایشی اجرا می‌کند و بعد ضبط اصلی را می‌گیرد. در پایان این فایل‌ها آماده‌اند و مهارت منتظر شما می‌ماند:
+مهارت برنامه را می‌شناسد، چند موضوع پیشنهاد می‌دهد و بعد از انتخاب شما ضبط را انجام می‌دهد. اگر موضوع را می‌دانید، همان اول بگویید:
 
-- متن گویندگی: <span dir="ltr">`tutorials/my-first-tutorial/narration.md`</span>
-- اطلاعات بخش‌ها: <span dir="ltr">`tutorials/my-first-tutorial/narration-segments.json`</span>
-- ویدیوی خام: <span dir="ltr">`tutorials/my-first-tutorial/raw/recording.mp4`</span>
+</div>
 
-> **توجه:** اجرای آزمایشی و ضبط، مراحل را واقعاً در برنامه انجام می‌دهند. از حساب آزمایشی استفاده کنید تا دادهٔ واقعی ساخته، ارسال یا حذف نشود.
+```text
+/app-tutorial آموزش ساخت پروژهٔ جدید را بساز
+```
+
+<div dir="rtl">
+
+اگر کد برنامه را ندارید، فقط آدرس را بدهید:
+
+</div>
+
+```text
+/app-tutorial آموزش ساخت پروژهٔ جدید
+url: https://app.example.com
+```
+
+<div dir="rtl">
+
+در پایان این مرحله، متن گویندگی و ویدیوی خام آماده‌اند و مهارت مسیر دقیقشان را به شما می‌دهد. همهٔ فایل‌های هر آموزش در <span dir="ltr">`~/app-tutorials/tutorials/`</span> هستند، مثلاً <span dir="ltr">`~/app-tutorials/tutorials/myapp-new-project/`</span>.
+
+> **توجه:** ضبط، مراحل را واقعاً و حداقل دو بار در برنامه انجام می‌دهد. از نسخهٔ لوکال یا حساب آزمایشی استفاده کنید. مهارت قبل از ارسال، انتشار، پرداخت یا حذف روی سایت واقعی از شما اجازه می‌گیرد.
 
 ### ۲. ساخت صدا
 
-متن هر بخش را از <span dir="ltr">`narration.md`</span> بردارید، صدایش را بسازید و در پوشهٔ <span dir="ltr">`tutorials/my-first-tutorial/audio/`</span> بگذارید. یکی از این دو حالت را انتخاب کنید:
+متن هر بخش را از <span dir="ltr">`narration.md`</span> بردارید، صدایش را بسازید و در پوشهٔ <span dir="ltr">`tutorials/myapp-new-project/audio/`</span> بگذارید. یکی از این دو حالت را انتخاب کنید:
 
 | حالت | نام فایل‌ها | توضیح |
 | --- | --- | --- |
@@ -126,14 +117,12 @@ slug: my-first-tutorial
 </div>
 
 ```text
-/app-tutorial فاز ۲ را اجرا کن
-slug: my-first-tutorial
-فایل‌های صوتی آماده‌اند. قبل از رندر نهایی پیش‌نمایش را نشانم بده
+/app-tutorial صداها آماده‌اند
 ```
 
 <div dir="rtl">
 
-پیش‌نمایش را ببینید، اصلاحات را بگویید و بعد رندر نهایی را بخواهید:
+مهارت صدا و تصویر را هماهنگ می‌کند و پیش‌نمایش را نشان می‌دهد. آن را ببینید، اصلاحات را بگویید و بعد رندر نهایی را بخواهید:
 
 </div>
 
@@ -145,36 +134,14 @@ slug: my-first-tutorial
 
 خروجی نهایی:
 
-- ویدیو: <span dir="ltr">`tutorials/my-first-tutorial/out/final.mp4`</span>
-- زیرنویس: <span dir="ltr">`tutorials/my-first-tutorial/out/subtitles.srt`</span>
+- ویدیو: <span dir="ltr">`tutorials/myapp-new-project/out/final.mp4`</span>
+- زیرنویس: <span dir="ltr">`tutorials/myapp-new-project/out/subtitles.srt`</span>
 
 ## برنامه‌هایی که به ورود نیاز دارند
 
-مهارت رمز را جلوی دوربین تایپ نمی‌کند. خودتان یک بار وارد شوید تا نشست ورود ذخیره شود. این دستور مرورگری باز می‌کند؛ وارد حسابتان شوید و پنجره را ببندید:
+مهارت رمز را جلوی دوربین تایپ نمی‌کند و آن را در چت هم نمی‌پرسد. اگر ورود لازم باشد، پنجرهٔ مرورگری باز می‌کند؛ خودتان وارد شوید و پنجره را ببندید. نشست ورود برای ضبط ذخیره می‌شود.
 
-</div>
-
-```bash
-npx playwright open --save-storage=tutorials/my-first-tutorial/auth/storage-state.json https://app.example.com
-```
-
-<div dir="rtl">
-
-بعد در فاز ۱ بگویید:
-
-</div>
-
-```text
-/app-tutorial فاز ۱ را با نشست ورود ذخیره‌شده اجرا کن
-url: https://app.example.com
-slug: my-first-tutorial
-storageState: tutorials/my-first-tutorial/auth/storage-state.json
-مراحل: ورود به داشبورد، ساخت پروژهٔ جدید، ذخیره
-```
-
-<div dir="rtl">
-
-> **مهم:** این فایل مثل رمز عبور است و هر کسی آن را داشته باشد می‌تواند وارد حساب شما شود. مسیر <span dir="ltr">`tutorials/*/auth/`</span> را به <span dir="ltr">`.gitignore`</span> **پروژهٔ خودتان** اضافه کنید.
+> **مهم:** فایل نشست (<span dir="ltr">`auth/storage-state.json`</span>) مثل رمز عبور است. در پوشهٔ <span dir="ltr">`~/app-tutorials`</span> از قبل در <span dir="ltr">`.gitignore`</span> قرار دارد؛ آن را برای کسی نفرستید.
 
 ## دستورهای کاربردی
 
@@ -219,18 +186,28 @@ storageState: tutorials/my-first-tutorial/auth/storage-state.json
 
 ## اجرای دستی اسکریپت‌ها
 
-معمولاً لازم نیست، چون Claude خودش آن‌ها را اجرا می‌کند. اگر خواستید، از پوشهٔ پروژهٔ Remotion و به این ترتیب اجرا کنید.
+معمولاً لازم نیست، چون Claude خودش آن‌ها را اجرا می‌کند. اگر خواستید، از پوشهٔ <span dir="ltr">`~/app-tutorials`</span> و به این ترتیب اجرا کنید.
+
+ساخت یا تکمیل فضای کار:
+
+</div>
+
+```bash
+node "$HOME/.claude/skills/app-tutorial/scripts/setup-workspace.mjs"
+```
+
+<div dir="rtl">
 
 فقط فاز ۱، بعد از اینکه <span dir="ltr">`record.mjs`</span> ساخته شد؛ اول آزمایشی و بعد ضبط اصلی:
 
 </div>
 
 ```bash
-node tutorials/my-first-tutorial/record.mjs --dry-run
+node tutorials/myapp-new-project/record.mjs --dry-run
 ```
 
 ```bash
-node tutorials/my-first-tutorial/record.mjs
+node tutorials/myapp-new-project/record.mjs
 ```
 
 <div dir="rtl">
@@ -240,7 +217,7 @@ node tutorials/my-first-tutorial/record.mjs
 </div>
 
 ```bash
-node "$HOME/.claude/skills/app-tutorial/scripts/build-audio-manifest.mjs" tutorials/my-first-tutorial
+node "$HOME/.claude/skills/app-tutorial/scripts/build-audio-manifest.mjs" tutorials/myapp-new-project
 ```
 
 <div dir="rtl">
@@ -250,7 +227,7 @@ node "$HOME/.claude/skills/app-tutorial/scripts/build-audio-manifest.mjs" tutori
 </div>
 
 ```bash
-node "$HOME/.claude/skills/app-tutorial/scripts/sync-plan.mjs" tutorials/my-first-tutorial
+node "$HOME/.claude/skills/app-tutorial/scripts/sync-plan.mjs" tutorials/myapp-new-project
 ```
 
 <div dir="rtl">
@@ -260,7 +237,17 @@ node "$HOME/.claude/skills/app-tutorial/scripts/sync-plan.mjs" tutorials/my-firs
 </div>
 
 ```bash
-node "$HOME/.claude/skills/app-tutorial/scripts/generate-srt.mjs" tutorials/my-first-tutorial
+node "$HOME/.claude/skills/app-tutorial/scripts/generate-srt.mjs" tutorials/myapp-new-project
+```
+
+<div dir="rtl">
+
+آماده کردن فایل‌ها برای Remotion:
+
+</div>
+
+```bash
+node "$HOME/.claude/skills/app-tutorial/scripts/prepare-public.mjs" tutorials/myapp-new-project
 ```
 
 <div dir="rtl">
@@ -281,13 +268,14 @@ npx remotion studio
 | --- | --- |
 | <span dir="ltr">`/app-tutorial`</span> در فهرست نیست | مسیر <span dir="ltr">`~/.claude/skills/app-tutorial/SKILL.md`</span> را بررسی کنید و Claude Code را دوباره باز کنید |
 | <span dir="ltr">`ffprobe was not found`</span> | FFmpeg را نصب و به <span dir="ltr">`PATH`</span> اضافه کنید |
-| <span dir="ltr">`Playwright was not found`</span> | Playwright را در پروژه نصب کنید، یا متغیر <span dir="ltr">`PLAYWRIGHT_MODULE`</span> را روی پوشهٔ <span dir="ltr">`node_modules/playwright`</span> یک نصب دیگر بگذارید |
+| <span dir="ltr">`Playwright was not found`</span> | فایل ضبط را از داخل <span dir="ltr">`~/app-tutorials`</span> اجرا کنید |
 | <span dir="ltr">`Executable doesn't exist`</span> | دستور <span dir="ltr">`npx playwright install chromium`</span> را در همان پروژه اجرا کنید |
 | <span dir="ltr">`is a password field`</span> | از نشست ورود ذخیره‌شده استفاده کنید؛ تایپ رمز عمداً بسته است |
 | <span dir="ltr">`segment 01 has two files`</span> | برای هر شماره فقط یک فایل صوتی نگه دارید |
 | <span dir="ltr">`single_file mode needs audio-splits.json`</span> | برای هر بخش فایل جدا بگذارید، یا زمان شروع و پایان بخش‌ها را به Claude بگویید |
 | تصویر در انتهای یک بخش زیاد ثابت می‌ماند | صدای آن بخش بلند است؛ متن را کوتاه‌تر کنید یا ضبط طولانی‌تری بگیرید |
-| رندر با خطای 404 فونت متوقف می‌شود | فایل‌های فونت را از <span dir="ltr">`assets/fonts/`</span> به <span dir="ltr">`public/tutorials/<slug>/fonts/`</span> کپی کنید |
+| رندر با خطای 404 فونت متوقف می‌شود | اسکریپت <span dir="ltr">`prepare-public.mjs`</span> را دوباره اجرا کنید |
+| <span dir="ltr">`is not empty`</span> | پوشهٔ <span dir="ltr">`~/app-tutorials`</span> از قبل چیز دیگری دارد؛ به Claude بگویید پوشهٔ دیگری استفاده کند |
 
 ## ساختار مهارت
 
