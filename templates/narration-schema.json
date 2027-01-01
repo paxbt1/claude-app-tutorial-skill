@@ -4,6 +4,8 @@
   "fps": 30,
   "width": 1920,
   "height": 1080,
+  "voice_style": "Warm, clear Iranian narrator, natural conversational Persian, teaching one viewer step by step. Medium pace, same energy from start to end. No background music.",
+  "pronunciation": [{ "word": "داشبورد", "say": "دَشبُرد" }],
   "segments": [
     {
       "id": "01",

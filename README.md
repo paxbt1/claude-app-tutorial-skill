@@ -11,7 +11,8 @@ A Claude Code skill that records web app walkthroughs with Playwright and turns 
 - ویدیوی 1080p با زوم نرم روی محل کار و حلقهٔ نمایش کلیک
 - زیرنویس و بج‌های فارسی راست‌به‌چپ، با چینش درست کلمات انگلیسی
 - افکت‌های صوتی ملایم کلیک، زوم، بج و پایان
-- هماهنگ شدن خودکار سرعت تصویر با طول صدای شما
+- دو مدل نریشن: یکپارچه، برای ساخت کل صدا در یک تلاش، و بخش‌بخش
+- هماهنگ شدن خودکار تصویر و زیرنویس با صدای شما
 - فایل زیرنویس جداگانهٔ <span dir="ltr">`SRT`</span>
 
 **این مهارت هیچ صدایی تولید نمی‌کند.** گویندگی را همیشه خودتان می‌سازید یا ضبط می‌کنید.
@@ -21,8 +22,8 @@ A Claude Code skill that records web app walkthroughs with Playwright and turns 
 | مرحله | چه کسی | نتیجه |
 | --- | --- | --- |
 | آماده‌سازی | Claude | شناخت برنامه، نصب ابزارها و پیشنهاد موضوع |
-| فاز ۱ | Claude | ضبط صفحه و متن گویندگی |
-| ساخت صدا | شما | <span dir="ltr">`01.wav`</span>، <span dir="ltr">`02.wav`</span> و … |
+| فاز ۱ | Claude | ضبط صفحه و متن گویندگی در هر دو مدل |
+| ساخت صدا | شما | <span dir="ltr">`full.wav`</span> یا <span dir="ltr">`01.wav`</span>، <span dir="ltr">`02.wav`</span> و … |
 | فاز ۲ | Claude | پیش‌نمایش، سپس ویدیو و زیرنویس |
 
 ## پیش‌نیازها
@@ -32,7 +33,7 @@ A Claude Code skill that records web app walkthroughs with Playwright and turns 
 | Claude Code | برای اجرای مهارت |
 | Node.js و npm | نسخهٔ 20 یا بالاتر؛ با نسخهٔ 24 تست شده |
 | FFmpeg و ffprobe | باید در <span dir="ltr">`PATH`</span> باشند |
-| faster-whisper | اختیاری؛ فقط برای وقتی که کل صدا در یک فایل است |
+| faster-whisper | اختیاری؛ زمان کلمه‌ها را دقیق‌تر می‌کند و اگر جمله‌ای در صدا جا افتاده باشد خبر می‌دهد |
 
 بقیه، یعنی Remotion، Playwright و Chromium، خودکار نصب می‌شوند. همه‌چیز در پوشهٔ <span dir="ltr">`~/app-tutorials`</span> قرار می‌گیرد و به کد برنامهٔ شما چیزی اضافه نمی‌شود. این پوشه حدود ۵۵۰ مگابایت جا می‌گیرد و فقط بار اول ساخته می‌شود.
 
@@ -103,12 +104,21 @@ url: https://app.example.com
 
 ### ۲. ساخت صدا
 
-متن هر بخش را از <span dir="ltr">`narration.md`</span> بردارید، صدایش را بسازید و در پوشهٔ <span dir="ltr">`tutorials/myapp-new-project/audio/`</span> بگذارید. یکی از این دو حالت را انتخاب کنید:
+متن گویندگی در دو مدل آماده می‌شود. یکی را انتخاب کنید؛ مهارت از روی فایل صوتی شما می‌فهمد کدام بوده است.
 
-| حالت | نام فایل‌ها | توضیح |
-| --- | --- | --- |
-| یک فایل برای هر بخش (پیشنهادی) | <span dir="ltr">`01.wav`</span>، <span dir="ltr">`02.wav`</span>، <span dir="ltr">`03.wav`</span> و … | دقیق‌تر و ساده‌تر |
-| یک فایل برای کل متن | <span dir="ltr">`full.wav`</span> | به faster-whisper یا زمان شروع و پایان هر بخش نیاز دارد |
+| مدل | متن | نام فایل صدا | مناسب برای |
+| --- | --- | --- | --- |
+| یکپارچه (پیشنهادی) | <span dir="ltr">`narration-full.txt`</span> | <span dir="ltr">`full.wav`</span> | صدای یکدست از اول تا آخر، در یک تلاش |
+| بخش‌بخش | <span dir="ltr">`narration.md`</span> | <span dir="ltr">`01.wav`</span>، <span dir="ltr">`02.wav`</span> و … | وقتی می‌خواهید بعضی بخش‌ها را جدا دوباره بسازید |
+
+فایل صدا را در پوشهٔ <span dir="ltr">`tutorials/myapp-new-project/audio/`</span> بگذارید.
+
+**در مدل یکپارچه** کل متن را یک‌جا در ابزار صدای خود بگذارید. لازم نیست فایل را ببُرید یا زمانی بنویسید: مهارت مرز بخش‌ها و زمان هر زیرنویس را از روی خود صدا پیدا می‌کند. این فایل‌ها کمک می‌کنند:
+
+- <span dir="ltr">`narration-full.md`</span>: راهنمای لحن، تلفظ و مدت هر بخش
+- <span dir="ltr">`narration-full.ssml`</span>: همان متن با مکث‌های دقیق، برای ابزارهایی که SSML می‌خوانند
+
+بین بخش‌ها حدود یک ثانیه مکث لازم است و کلمه‌ای نباید کم یا زیاد شود. اگر ابزار کلمه‌ای را بد خواند، املای آن را فقط در همان ابزار عوض کنید؛ زیرنویس درست می‌ماند.
 
 فرمت‌های <span dir="ltr">`wav`</span>، <span dir="ltr">`mp3`</span>، <span dir="ltr">`m4a`</span>، <span dir="ltr">`ogg`</span> و <span dir="ltr">`flac`</span> پذیرفته می‌شوند.
 
@@ -154,6 +164,9 @@ url: https://app.example.com
 | تغییر متن بج | `بج بخش 02 را به «ساخت پروژه» تغییر بده` |
 | جابه‌جایی بج | `بج بخش 03 روی دکمه افتاده؛ پایین‌تر ببرش` |
 | تغییر زیرنویس | `فونت زیرنویس را کمی بزرگ‌تر کن` |
+| تغییر متن گویندگی | `متن بخش 03 را کوتاه‌تر کن و نریشن یکپارچه را دوباره بساز` |
+| ساخت نریشن یکپارچه برای آموزش قبلی | `برای آموزش ثبت‌نام نریشن یکپارچه بساز` |
+| اصلاح زمان زیرنویس | `زیرنویس بخش 04 زود می‌آید؛ در صدای کامل از ثانیهٔ 31.2 شروع می‌شود` |
 | ضبط دوباره | `فقط ضبط را دوباره بگیر و روی دکمهٔ ذخیره بیشتر مکث کن` |
 | رندر بدون توقف | `فاز ۲ را اجرا کن و بدون پیش‌نمایش رندر نهایی بگیر` |
 | ذخیرهٔ سلیقه | `این را برای همهٔ آموزش‌های بعدی ذخیره کن: زوم بیشتر از 1.4 نباشد` |
@@ -175,7 +188,9 @@ url: https://app.example.com
 
 این فایل‌ها در <span dir="ltr">`.gitignore`</span> هستند و منتشر نمی‌شوند.
 
-## هماهنگی صدا و تصویر
+## هماهنگی صدا، تصویر و زیرنویس
+
+زمان زیرنویس‌ها از روی صدای واقعی شما به دست می‌آید و متنشان همان متن گویندگی است. اگر faster-whisper نصب باشد، کلمه‌ها شناسایی می‌شوند؛ اگر نباشد، مکث‌های صدا با نقطه و ویرگول‌های متن تطبیق داده می‌شوند.
 
 | وضعیت | کاری که انجام می‌شود |
 | --- | --- |
@@ -212,12 +227,42 @@ node tutorials/myapp-new-project/record.mjs
 
 <div dir="rtl">
 
+ساخت نریشن یکپارچه از <span dir="ltr">`narration-segments.json`</span>:
+
+</div>
+
+```bash
+node "$HOME/.claude/skills/app-tutorial/scripts/build-narration.mjs" tutorials/myapp-new-project
+```
+
+<div dir="rtl">
+
 اندازه‌گیری فایل‌های صوتی:
 
 </div>
 
 ```bash
 node "$HOME/.claude/skills/app-tutorial/scripts/build-audio-manifest.mjs" tutorials/myapp-new-project
+```
+
+<div dir="rtl">
+
+اختیاری: شناسایی کلمه‌ها با مدلی از faster-whisper که از قبل دارید:
+
+</div>
+
+```bash
+python3 "$HOME/.claude/skills/app-tutorial/scripts/transcribe.py" MODEL_FOLDER tutorials/myapp-new-project
+```
+
+<div dir="rtl">
+
+پیدا کردن مرز بخش‌ها و زمان کلمه‌ها در صدا:
+
+</div>
+
+```bash
+node "$HOME/.claude/skills/app-tutorial/scripts/align-audio.mjs" tutorials/myapp-new-project
 ```
 
 <div dir="rtl">
@@ -232,7 +277,17 @@ node "$HOME/.claude/skills/app-tutorial/scripts/sync-plan.mjs" tutorials/myapp-n
 
 <div dir="rtl">
 
-ساخت فایل زیرنویس از <span dir="ltr">`captions.json`</span>:
+ساخت زیرنویس‌های هماهنگ با صدا:
+
+</div>
+
+```bash
+node "$HOME/.claude/skills/app-tutorial/scripts/build-captions.mjs" tutorials/myapp-new-project
+```
+
+<div dir="rtl">
+
+ساخت فایل SRT از <span dir="ltr">`captions.json`</span>:
 
 </div>
 
@@ -272,7 +327,10 @@ npx remotion studio
 | <span dir="ltr">`Executable doesn't exist`</span> | دستور <span dir="ltr">`npx playwright install chromium`</span> را در همان پروژه اجرا کنید |
 | <span dir="ltr">`is a password field`</span> | از نشست ورود ذخیره‌شده استفاده کنید؛ تایپ رمز عمداً بسته است |
 | <span dir="ltr">`segment 01 has two files`</span> | برای هر شماره فقط یک فایل صوتی نگه دارید |
-| <span dir="ltr">`single_file mode needs audio-splits.json`</span> | برای هر بخش فایل جدا بگذارید، یا زمان شروع و پایان بخش‌ها را به Claude بگویید |
+| <span dir="ltr">`has both full.wav and files per segment`</span> | به Claude بگویید کدام را استفاده کند، یا فایل‌های اضافه را بردارید |
+| <span dir="ltr">`no clear pause between segments`</span> | بین آن دو بخش مکث کافی نیست؛ زمان شروع بخش دوم را به Claude بگویید یا صدا را با مکث بیشتر بسازید |
+| <span dir="ltr">`of its text was heard`</span> | جمله‌ای در صدا جا افتاده یا عوض شده است |
+| <span dir="ltr">`audio-transcript.json is from an older`</span> | صدا عوض شده است؛ شناسایی کلمه‌ها را دوباره اجرا کنید |
 | تصویر در انتهای یک بخش زیاد ثابت می‌ماند | صدای آن بخش بلند است؛ متن را کوتاه‌تر کنید یا ضبط طولانی‌تری بگیرید |
 | رندر با خطای 404 فونت متوقف می‌شود | اسکریپت <span dir="ltr">`prepare-public.mjs`</span> را دوباره اجرا کنید |
 | <span dir="ltr">`is not empty`</span> | پوشهٔ <span dir="ltr">`~/app-tutorials`</span> از قبل چیز دیگری دارد؛ به Claude بگویید پوشهٔ دیگری استفاده کند |
@@ -287,7 +345,7 @@ app-tutorial/
   assets/fonts/  Vazirmatn, Vazir and their licences
   assets/sfx/    click, pop, whoosh, done
   templates/     Remotion components and narration templates
-  scripts/       Node helper scripts, no dependencies
+  scripts/       Node helper scripts, no dependencies; transcribe.py is optional
 ```
 
 <div dir="rtl">

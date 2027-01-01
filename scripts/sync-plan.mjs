@@ -3,13 +3,13 @@
 // Usage: node sync-plan.mjs <tutorial-dir>
 //
 // Reads narration-segments.json, audio-manifest.json, moments.json (optional) and,
-// for a single full.* recording, audio-splits.json: [{ "id": "01", "start_ms": 0, "end_ms": 5200 }]
+// for a single full.* take, audio-splits.json from align-audio.mjs: [{ "id": "01", "start_ms": 0, "end_ms": 5200 }]
 //
 // Per segment, in this order:
 //   audio shorter than clip -> cut the idle tail (never before the last action), then speed up to 1.15x
 //   audio longer than clip  -> slow down to 0.78x, then hold the last frame (freeze_tail_ms)
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 const MIN_RATE = 0.78;
@@ -87,12 +87,13 @@ if (manifest.mode === "per_segment") {
 } else if (manifest.mode === "single_file") {
   const splits = readJson("audio-splits.json", false);
   if (!splits) {
-    fail(
-      "single_file mode needs audio-splits.json: [{ id, start_ms, end_ms }].\n" +
-        "Create it from word timestamps (local faster-whisper) or from times the user gives you.",
-    );
+    fail("single_file mode needs audio-splits.json. Run align-audio.mjs first.");
   }
   const [full] = manifest.files;
+  const changed = (...name) => statSync(path.join(tutorialDir, ...name)).mtimeMs;
+  if (existsSync(path.join(tutorialDir, "audio", full.file)) && changed("audio", full.file) > changed("audio-splits.json")) {
+    fail(`${full.file} is newer than audio-splits.json. Run align-audio.mjs again.`);
+  }
   for (const s of splits) {
     if (!(s.start_ms >= 0 && s.end_ms > s.start_ms)) fail(`audio-splits.json: bad range for segment ${s.id}`);
     const end = Math.min(s.end_ms, full.duration_ms);

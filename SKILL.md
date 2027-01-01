@@ -6,7 +6,7 @@ description: >-
   SRT file. Started inside an app's code folder, it studies the app, sets up everything it needs and
   suggests what to teach. Use when the user wants to record an app walkthrough or screen demo, make a
   Persian/Farsi video tutorial with subtitles, get a narration script for an app tutorial, or continue to Phase 2
-  after putting their own voiceover files in tutorials/<slug>/audio/. NO TTS is ever generated: the
+  after putting their own voiceover (one file for the whole script, or one per segment) in tutorials/<slug>/audio/. NO TTS is ever generated: the
   user always supplies the voiceover.
 ---
 
@@ -24,7 +24,7 @@ Find out where things stand, then continue from there without asking:
 | State | Run |
 | --- | --- |
 | No tutorial, or the user wants a new one | **Phase 0**, then **Phase 1** |
-| `narration.md` exists, `audio/` is missing or empty | Remind the user which voice files are awaited and where they go |
+| `narration.md` exists, `audio/` is missing or empty | Run `build-narration.mjs` if `narration-full.txt` is missing. Remind the user of both ways to supply the voice, and where it goes |
 | `audio/` has files, no `out/final.mp4` | **Phase 2** |
 | `out/final.mp4` exists | Apply the user's edits, or start a new tutorial |
 
@@ -59,11 +59,16 @@ Run all commands below from the workspace, not from the app's folder.
     record.mjs              copy of scripts/record-template.mjs, edited for this app
     raw/                    recording.webm, recording.mp4
     moments.json            recorded actions with timestamps and coordinates
-    narration.md            Persian script for the user's voice tool
-    narration-segments.json
-    audio/                  the user's voiceover: 01.wav, 02.wav ... or full.wav
+    narration-segments.json the script: every other narration file comes from it
+    narration-full.txt      single take: the whole spoken text, to voice in one go
+    narration-full.ssml     single take: the same text with exact pauses
+    narration-full.md       single take: guide with tone, pronunciation and timing
+    narration.md            per segment: the same text in separate blocks
+    audio/                  the user's voiceover: full.wav, or 01.wav, 02.wav ...
     audio-manifest.json
-    audio-splits.json       only for a single full.* file
+    audio-transcript.json   word times from faster-whisper, if available
+    audio-alignment.json    when each word of the script is spoken
+    audio-splits.json       single take: where each segment begins and ends
     sync-plan.json
     captions.json
     out/                    raw-render.mp4, final.mp4, subtitles.srt
@@ -144,14 +149,22 @@ Runs when `tutorials/<slug>/audio/` is missing or empty.
    - `recommended_max_sec` is the clip length in seconds, minus 0.5, rounded down.
    - `focus` is in recording pixels. Use the `x`/`y` of the segment's main action with a zoom of 1.3 to 1.7, or `960, 540, 1` for a full view.
    - `callout_text` is a few words, not the narration.
-7. **Write `narration.md`** from `templates/narration-template.md`. Natural spoken Persian, no Markdown or stage directions inside the text blocks, numbers and abbreviations written the way they are spoken. Each text must match `narration_text` exactly and fit `recommended_max_sec`.
+   - `voice_style` (optional): one short tone instruction in English for voice tools, suited to this app's audience. The same tone must hold for the whole script.
+   - `pronunciation` (optional): names and terms that a voice tool may misread, and how to say them.
+7. **Write both narration packs.** The user chooses one later simply by which audio they supply, so always make both and do not ask.
+   - **Single take:** `node SKILL_DIR/scripts/build-narration.mjs tutorials/<slug>` writes `narration-full.txt`, `.ssml` and `.md`. Never edit these by hand: change `narration-segments.json` and run it again.
+   - **Per segment:** write `narration.md` from `templates/narration-template.md`. Then run the script above, which also warns if the two differ.
+
+   The text reads as one continuous talk: one person, one tone and one form of address from start to end, each segment leading into the next, no greeting after the first. Natural spoken Persian, no Markdown or stage directions inside the text blocks, numbers and abbreviations written the way they are spoken. Each text must match `narration_text` exactly and fit `recommended_max_sec`. End every segment with a full stop, question mark or exclamation mark.
 
 ### MANDATORY STOP
 
-Do **not** build or render the video yet. Print the paths of `narration.md`, `narration-segments.json` and `raw/recording.mp4`, then ask the user to put their voiceover in `tutorials/<slug>/audio/` and say that it is ready. Give absolute paths: the user is usually in another folder. Either form works:
+Do **not** build or render the video yet. Ask the user to put their voiceover in `tutorials/<slug>/audio/` and say that it is ready. Give absolute paths: the user is usually in another folder. Offer both ways, the first as the recommendation:
 
-- one file per segment: `01.wav`, `02.wav`, ... (also mp3, m4a, ogg, flac)
-- one file for the whole script: `full.wav`
+- **Single take, for one even voice:** voice all of `narration-full.txt` (or `.ssml`) in one go and save it as `full.wav`. The guide is `narration-full.md`. Nothing needs to be cut.
+- **Per segment, when single parts may need to be redone:** `narration.md`, saved as `01.wav`, `02.wav`, ...
+
+mp3, m4a, ogg and flac work too. Also give the path of `raw/recording.mp4`.
 
 ## Phase 2 — Sync User Audio, Build Remotion Composition, Export Subtitles & Video
 
@@ -161,24 +174,24 @@ Runs when `tutorials/<slug>/audio/` contains audio files.
 
 `node SKILL_DIR/scripts/build-audio-manifest.mjs tutorials/<slug>`
 
-### 2. Only for a single `full.*` file: find the segment boundaries
+It prints the mode: `single_file` for one take, `per_segment` for numbered files. If `audio/` holds both, ask the user which to use and add `--use=full` or `--use=segments`.
 
-Check for a local `faster-whisper`: `python3 -c "import faster_whisper"`.
+### 2. Find out when every word is spoken
 
-- **Installed:** transcribe with `word_timestamps=True`. Use a model that is already downloaded (see [Environment Notes](#environment-notes)); never download one without asking. Save this as a temporary script and run `python3 <script> <model-folder> <audio> <words.json>`:
-  ```python
-  import json, sys
-  from faster_whisper import WhisperModel
-  model = WhisperModel(sys.argv[1], device="cpu", compute_type="int8", local_files_only=True)
-  parts, _ = model.transcribe(sys.argv[2], language="fa", word_timestamps=True)
-  words = [{"start_ms": round(w.start * 1000), "end_ms": round(w.end * 1000), "text": w.word.strip()}
-           for p in parts for w in p.words]
-  json.dump(words, open(sys.argv[3], "w", encoding="utf8"), ensure_ascii=False, indent=1)
-  ```
-  Match the words to each `narration_text` in order, allowing for recognition errors, and put each boundary in the middle of the silence between two segments.
-- **Not installed:** do not install it. Ask the user for the split times or for one file per segment.
+Both modes need this: it places the subtitles and, for a single take, the cuts between segments.
 
-Write the result to `audio-splits.json`: `[{ "id": "01", "start_ms": 0, "end_ms": 5200 }, ...]`
+1. If `python3 -c "import faster_whisper"` works and a model is already on this machine (see [Environment Notes](#environment-notes)), get word times. This takes roughly as long as the audio lasts, so run it in the background:
+   `python3 SKILL_DIR/scripts/transcribe.py <model-folder> tutorials/<slug>`
+   Never install faster-whisper or download a model without asking. Without it, go straight to the next step.
+2. `node SKILL_DIR/scripts/align-audio.mjs tutorials/<slug>`
+
+It matches the script to the recognised words, or to the pauses in the voice when there is no transcript, and writes `audio-alignment.json` and, for a single take, `audio-splits.json`. Do not write these by hand. Act on its warnings:
+
+| Warning | Do |
+| --- | --- |
+| Only part of a segment's text was heard | Compare `audio-transcript.json` with the script. If the voice left something out or says something else, ask the user: new voice, or change `narration_text` to what is said? |
+| Speech that is not in the script | Usually a repeated take or a tone instruction read aloud. Tell the user the times |
+| No clear pause between two segments, or a very different pace | Compare with the transcript, or ask the user to listen around that time. Correct the start with `align-overrides.json`, for example `{ "04": 31.25 }` (seconds in the full file), and run the script again |
 
 ### 3. Compute the sync plan
 
@@ -188,16 +201,11 @@ Audio shorter than its clip: the idle tail is cut, never before the last action,
 
 Read the warnings. Tell the user about any freeze longer than about 2 seconds and suggest a shorter text or a longer take.
 
-### 4. Write `captions.json`
+### 4. Write the subtitles
 
-`[{ "start_ms", "end_ms", "text" }]` on the final timeline.
+`node SKILL_DIR/scripts/build-captions.mjs tutorials/<slug>`, then `node SKILL_DIR/scripts/generate-srt.mjs tutorials/<slug>`
 
-- Use the user's own text (`narration_text`), never a raw transcript. If the voice clearly says something else, ask which is right.
-- Split at punctuation or between phrases: at most about 75 characters and 1 to 6 seconds each.
-- Spread a segment's captions between its `audio.start_ms` and `audio.end_ms` in `sync-plan.json`, in proportion to their length in characters. With `faster-whisper`, use the real word times instead: `audio.start_ms + word_ms - audio.offset_ms`.
-- Captions must not overlap.
-
-Then run `node SKILL_DIR/scripts/generate-srt.mjs tutorials/<slug>` to get `out/subtitles.srt`.
+The first writes `captions.json`: the user's own `narration_text`, never the transcript, split into short phrases and timed to the spoken words. Read the result. Correct an awkward break by hand, and only then run the second, which writes `out/subtitles.srt`. Running `build-captions.mjs` again replaces manual changes.
 
 ### 5. Copy the assets
 

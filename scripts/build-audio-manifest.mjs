@@ -1,12 +1,13 @@
 #!/usr/bin/env node
 // Measures the user's voiceover files and writes <tutorial-dir>/audio-manifest.json.
-// Usage: node build-audio-manifest.mjs <tutorial-dir>
+// Usage: node build-audio-manifest.mjs <tutorial-dir> [--use=full|segments]
 //
 // Modes:
 //   per_segment  01.wav, 02.mp3, 03-intro.m4a ...  (the leading number is the segment id)
-//   single_file  one recording of the whole script, e.g. full.wav
+//   single_file  one take of the whole script, e.g. full.wav
+// --use is only needed when audio/ holds both.
 import { execFileSync } from "node:child_process";
-import { existsSync, readdirSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 const AUDIO_EXTENSIONS = new Set([".wav", ".mp3", ".m4a", ".ogg", ".flac"]);
@@ -44,8 +45,11 @@ const measureMs = (file) => {
   return Math.round(seconds * 1000);
 };
 
-const dirArg = process.argv[2];
-if (!dirArg) fail("usage: node build-audio-manifest.mjs <tutorial-dir>");
+const args = process.argv.slice(2);
+const dirArg = args.find((a) => !a.startsWith("--"));
+if (!dirArg) fail("usage: node build-audio-manifest.mjs <tutorial-dir> [--use=full|segments]");
+const use = args.find((a) => a.startsWith("--use="))?.slice("--use=".length);
+if (use && use !== "full" && use !== "segments") fail('--use must be "full" or "segments"');
 const tutorialDir = path.resolve(dirArg);
 const audioDir = path.join(tutorialDir, "audio");
 if (!existsSync(audioDir)) fail(`folder not found: ${audioDir}`);
@@ -70,11 +74,22 @@ const files = names.map((name) => {
   }
 });
 
+// Only a number that is a segment of this tutorial counts, so "2027-01-01.wav" is a whole take.
+const scriptFile = path.join(tutorialDir, "narration-segments.json");
+const ids = existsSync(scriptFile)
+  ? new Set(JSON.parse(readFileSync(scriptFile, "utf8").replace(/^\uFEFF/, "")).segments.map((s) => String(s.id).padStart(2, "0")))
+  : null;
+for (const f of files) if (ids && !ids.has(f.segment_id)) f.segment_id = null;
+
 const numbered = files.filter((f) => f.segment_id);
 const others = files.filter((f) => !f.segment_id);
+const full = others.filter((f) => /^full$/i.test(path.parse(f.file).name));
+if (numbered.length > 0 && full.length > 0 && !use) {
+  fail(`audio/ has both ${full[0].file} and files per segment. Ask the user which to use, then add --use=full or --use=segments.`);
+}
 let mode;
 let used;
-if (numbered.length > 0) {
+if (use !== "full" && numbered.length > 0) {
   mode = "per_segment";
   used = numbered;
   const seen = new Map();
@@ -84,15 +99,16 @@ if (numbered.length > 0) {
     }
     seen.set(f.segment_id, f.file);
   }
-  for (const f of others) console.warn(`Warning: ignoring audio/${f.file} (its name has no segment number)`);
 } else {
+  if (use === "segments") fail("no file in audio/ has a segment number (01.wav, 02.wav ...)");
   mode = "single_file";
-  const full = others.filter((f) => /^full$/i.test(path.parse(f.file).name));
   used = full.length > 0 ? full : others;
+  if (used.length === 0) fail("no full.* file in audio/");
   if (used.length > 1) {
     fail(`cannot tell which file to use: ${used.map((f) => f.file).join(", ")}. Use 01.wav, 02.wav ... or one full.wav.`);
   }
 }
+for (const f of files) if (!used.includes(f)) console.warn(`Warning: ignoring audio/${f.file}`);
 
 const manifest = {
   mode,
